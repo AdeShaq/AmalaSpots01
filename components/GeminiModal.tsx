@@ -78,7 +78,7 @@ const GeminiModal: React.FC<GeminiModalProps> = ({ isOpen, isLoading, spots, sou
                   // Fix: Check for source.web.uri before rendering to avoid broken links
                   source.web && source.web.uri ? (
                     <li key={index}>
-                      <a href={source.web.uri} target="_blank" rel="noopener noreferrer" className="text-brand-orange/90 hover:text-brand-orange underline text-sm">
+                      <a href={source.web.uri} rel="noopener noreferrer" className="text-brand-orange/90 hover:text-brand-orange underline text-sm">
                         {source.web.title || source.web.uri}
                       </a>
                     </li>

@@ -7,13 +7,12 @@ import { EnvelopeIcon } from './icons/EnvelopeIcon';
 import { LockClosedIcon } from './icons/LockClosedIcon';
 
 interface SignUpPageProps {
-  user: User;
-  onSignUp: (updatedUser: Partial<User>) => void;
+  onSignUp: (newUser: Pick<User, 'name' | 'email'>) => void;
   onBack: () => void;
 }
 
-const SignUpPage: React.FC<SignUpPageProps> = ({ user, onSignUp, onBack }) => {
-  const [name, setName] = useState(user.name);
+const SignUpPage: React.FC<SignUpPageProps> = ({ onSignUp, onBack }) => {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
@@ -33,7 +32,6 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ user, onSignUp, onBack }) => {
     }
 
     // In a real app, you'd perform validation and send data to a server.
-    // Here, we just update the user state in App.tsx.
     onSignUp({ name, email });
   };
 
@@ -60,7 +58,7 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ user, onSignUp, onBack }) => {
               <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">Full Name</label>
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 flex items-center pl-3"><UserCircleIcon className="w-5 h-5 text-gray-400" /></span>
-                <input type="text" id="name" value={name} onChange={(e) => setName(e.target.value)} required className="w-full bg-brand-dark-gray border border-white/20 rounded-lg py-3 pl-10 pr-3 text-white focus:ring-2 focus:ring-brand-orange focus:border-brand-orange" placeholder="Sophia" />
+                <input type="text" id="name" value={name} onChange={(e) => setName(e.target.value)} required className="w-full bg-brand-dark-gray border border-white/20 rounded-lg py-3 pl-10 pr-3 text-white focus:ring-2 focus:ring-brand-orange focus:border-brand-orange" placeholder="Your Name" />
               </div>
             </div>
             <div>

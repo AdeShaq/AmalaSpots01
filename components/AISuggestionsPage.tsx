@@ -115,7 +115,7 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
                 {sources.map((source, index) => 
                   source.web && source.web.uri ? (
                     <li key={index}>
-                      <a href={source.web.uri} target="_blank" rel="noopener noreferrer" className="text-brand-orange/90 hover:text-brand-orange underline text-sm">
+                      <a href={source.web.uri} rel="noopener noreferrer" className="text-brand-orange/90 hover:text-brand-orange underline text-sm">
                         {source.web.title || source.web.uri}
                       </a>
                     </li>
@@ -130,7 +130,7 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
       <footer className="p-4 border-t border-white/10 flex-shrink-0 backdrop-blur-sm bg-brand-dark/50 sticky bottom-0">
         <div className="max-w-4xl mx-auto">
           <button 
-            onClick={() => window.open('https://amala-spot-map.vercel.app/', '_blank')}
+            onClick={() => { window.location.href = 'https://amala-spot-map.vercel.app/'; }}
             className="w-full bg-brand-orange text-white font-semibold px-6 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg flex items-center justify-center gap-2 text-lg disabled:bg-gray-500 disabled:cursor-not-allowed"
             disabled={googlePlacesSpots.length === 0}
           >

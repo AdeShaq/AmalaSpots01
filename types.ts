@@ -2,7 +2,8 @@ export enum ScreenState {
   LOADING,
   LOGGED_OUT,
   LOGGED_IN,
-  SIGNING_UP, // New state for the sign-up flow
+  SIGNING_UP,
+  SIGNING_IN, // New state for the sign-in flow
 }
 
 export interface User {

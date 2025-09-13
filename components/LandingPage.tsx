@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { AmalaLogoIcon } from './icons/AmalaLogoIcon';
 
 interface LandingPageProps {
-  onLogin: () => void;
+  onSignInClick: () => void;
+  onGuestLogin: () => void;
 }
 
-const LandingPage: React.FC<LandingPageProps> = ({ onLogin }) => {
+const LandingPage: React.FC<LandingPageProps> = ({ onSignInClick, onGuestLogin }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const images = [
     'https://res.cloudinary.com/dta4rqdyc/image/upload/v1757780449/Image_fx_xzzczy.png',
@@ -30,25 +31,36 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLogin }) => {
             <AmalaLogoIcon className="w-8 h-8 text-brand-orange" />
             <span className="text-2xl font-bold">AmalaSpots</span>
           </div>
+          <div>
+            <button
+              onClick={onSignInClick}
+              className="bg-brand-orange/20 text-brand-orange font-semibold px-5 py-2 rounded-lg text-sm hover:bg-brand-orange/30 transition-colors"
+            >
+              Sign In
+            </button>
+          </div>
         </nav>
       </header>
 
       <main className="flex-grow container mx-auto px-6 flex items-center">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           <div className="text-center md:text-left">
-            <h1 className="text-5xl md:text-7xl font-extrabold leading-tight tracking-tight mb-6">
+            <h1 className="text-5xl md:text-7xl font-extrabold leading-tight tracking-tight mb-6 transition-all duration-300">
               Find Your Perfect Bowl.
             </h1>
             <p className="text-lg md:text-xl text-gray-700 mb-10">
               Join a global community mapping the world's best Amala spots. Crowdsourced and verified by locals.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-              <button onClick={onLogin} className="bg-brand-orange text-white font-semibold px-8 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg text-lg">
+              <button
+                onClick={onGuestLogin}
+                className="bg-brand-orange text-white font-semibold px-8 py-4 rounded-xl hover:bg-orange-600 transition-all duration-300 shadow-lg text-lg"
+              >
                 Find Amala
               </button>
             </div>
           </div>
-          <div className="flex justify-center items-center">
+          <div className="flex justify-center items-center transition-all duration-300">
             {/* iPhone Mockup */}
             <div className="relative mx-auto border-gray-800 dark:border-gray-800 bg-gray-800 border-[14px] rounded-[2.5rem] h-[600px] w-[300px] shadow-xl">
                 <div className="w-[148px] h-[18px] bg-gray-800 top-0 rounded-b-[1rem] left-1/2 -translate-x-1/2 absolute"></div>
