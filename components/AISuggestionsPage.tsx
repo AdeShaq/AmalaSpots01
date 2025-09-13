@@ -134,7 +134,7 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
             className="w-full bg-brand-orange text-white font-semibold px-6 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg flex items-center justify-center gap-2 text-lg disabled:bg-gray-500 disabled:cursor-not-allowed"
             disabled={googlePlacesSpots.length === 0}
           >
-            {googlePlacesSpots.length > 0 ? 'View Registered Users' : 'No Registered Users to View'}
+            {googlePlacesSpots.length > 0 ? 'View Registered Spots with AmalaSpots' : 'No Registered Spots to View'}
             <ChevronRightIcon className="w-6 h-6" />
           </button>
         </div>

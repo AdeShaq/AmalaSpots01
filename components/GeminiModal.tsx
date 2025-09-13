@@ -94,7 +94,7 @@ const GeminiModal: React.FC<GeminiModalProps> = ({ isOpen, isLoading, spots, sou
             onClick={onClose}
             className="bg-brand-orange text-white font-semibold px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors shadow-lg"
           >
-            View Registered Users
+            View Registered Spots with AmalaSpots
           </button>
         </footer>
       </div>
