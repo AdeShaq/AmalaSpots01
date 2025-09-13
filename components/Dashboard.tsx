@@ -43,6 +43,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
   const [geminiSources, setGeminiSources] = useState<GroundingChunk[] | null>(null);
   const [geminiError, setGeminiError] = useState<string | null>(null);
 
+  // States for Google Places Search on suggestions page
+  const [googlePlacesSpots, setGooglePlacesSpots] = useState<AmalaSpot[]>([]);
+  const [isGooglePlacesLoading, setIsGooglePlacesLoading] = useState(false);
+  const [googlePlacesError, setGooglePlacesError] = useState<string | null>(null);
+
 
   const performSearch = (request: any) => {
     if (!window.google) {
@@ -77,6 +82,37 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
     };
 
     if (request.query) {
+        placesService.textSearch(request, callback);
+    } else {
+        placesService.nearbySearch(request, callback);
+    }
+  };
+  
+  const fetchGooglePlacesForSuggestions = (request: any) => {
+    if (!window.google) {
+      setGooglePlacesError("Map services are not available.");
+      return;
+    }
+    const mapDiv = document.createElement('div');
+    const placesService = new window.google.maps.places.PlacesService(mapDiv);
+
+    setIsGooglePlacesLoading(true);
+    setGooglePlacesError(null);
+    setGooglePlacesSpots([]);
+
+    const callback = (results: AmalaSpot[] | null, status: string) => {
+        setIsGooglePlacesLoading(false);
+        if (status === 'OK' && results) {
+            setGooglePlacesSpots(results as AmalaSpot[]);
+        } else if (status === 'ZERO_RESULTS') {
+            // This is not an error, just no results found.
+            setGooglePlacesSpots([]);
+        } else {
+            console.error('Places Suggestion failed with status:', status);
+            setGooglePlacesError('Could not fetch real-time data from Google Maps.');
+        }
+    };
+     if (request.query) {
         placesService.textSearch(request, callback);
     } else {
         placesService.nearbySearch(request, callback);
@@ -129,7 +165,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
             });
 
         if (spotsFromAI.length === 0) {
-          setGeminiError("The AI couldn't find any specific spots from its web search. Try a different query or proceed to the map.");
+          setGeminiError("The AI couldn't find any trending spots from its web search. Check the map results below!");
         }
 
         setGeminiSpots(spotsFromAI);
@@ -145,7 +181,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
 
   const handleSearchTrigger = (searchQuery: any, textualQuery: string) => {
     setLastSearchQuery(searchQuery);
+    // Call both APIs simultaneously
     callGeminiApi(textualQuery);
+    fetchGooglePlacesForSuggestions(searchQuery);
     setView('ai_suggestions');
   };
   
@@ -224,6 +262,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
 
   const handleViewRegisteredSpots = () => {
     setView('map_results');
+    // We re-run the search for the map view to ensure data is fresh.
     performSearch(lastSearchQuery);
   };
   
@@ -274,9 +313,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
 
   if (view === 'ai_suggestions') {
     return <AISuggestionsPage
-            spots={geminiSpots}
-            isLoading={isGeminiLoading}
-            error={geminiError}
+            geminiSpots={geminiSpots}
+            isGeminiLoading={isGeminiLoading}
+            geminiError={geminiError}
+            googlePlacesSpots={googlePlacesSpots}
+            isGooglePlacesLoading={isGooglePlacesLoading}
+            googlePlacesError={googlePlacesError}
             sources={geminiSources}
             onViewRegisteredSpots={handleViewRegisteredSpots}
             onBack={() => setView('dashboard')}

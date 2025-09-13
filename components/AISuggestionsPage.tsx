@@ -4,18 +4,30 @@ import { AmalaLogoIcon } from './icons/AmalaLogoIcon';
 import { ChevronLeftIcon } from './icons/ChevronLeftIcon';
 import { ChevronRightIcon } from './icons/ChevronRightIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
+import { MapPinIcon } from './icons/MapPinIcon';
+import { StarIcon } from './icons/StarIcon';
 
 interface AISuggestionsPageProps {
-  spots: AmalaSpot[];
-  isLoading: boolean;
-  error: string | null;
+  geminiSpots: AmalaSpot[];
+  isGeminiLoading: boolean;
+  geminiError: string | null;
+  googlePlacesSpots: AmalaSpot[];
+  isGooglePlacesLoading: boolean;
+  googlePlacesError: string | null;
   sources: GroundingChunk[] | null;
   onViewRegisteredSpots: () => void;
   onBack: () => void;
   searchTerm: string;
 }
 
-const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({ spots, isLoading, error, sources, onViewRegisteredSpots, onBack, searchTerm }) => {
+const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({ 
+    geminiSpots, isGeminiLoading, geminiError, 
+    googlePlacesSpots, isGooglePlacesLoading, googlePlacesError,
+    sources, onViewRegisteredSpots, onBack, searchTerm 
+}) => {
+  const isAnythingLoading = isGeminiLoading || isGooglePlacesLoading;
+  const hasNoResults = !isAnythingLoading && geminiSpots.length === 0 && googlePlacesSpots.length === 0;
+
   return (
     <div className="flex flex-col h-screen bg-brand-dark text-white">
       <header className="p-4 border-b border-white/10 flex items-center gap-4 flex-shrink-0">
@@ -24,48 +36,76 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({ spots, isLoading,
         </button>
         <div className="flex items-center gap-2">
           <AmalaLogoIcon className="w-7 h-7 text-brand-orange" />
-          <h1 className="text-xl font-bold">AI Suggestions</h1>
+          <h1 className="text-xl font-bold">Search Results</h1>
         </div>
       </header>
 
       <main className="flex-grow overflow-y-auto p-4 md:p-6">
         <div className="max-w-4xl mx-auto">
-           <p className="text-center text-gray-400 mb-6">
-            Here are some popular spots the AI found on social media and the web for <span className="font-bold text-white">{searchTerm}</span>.
+           <p className="text-center text-gray-400 mb-8">
+            Displaying results for <span className="font-bold text-white">{searchTerm}</span>.
           </p>
-          {isLoading && (
-            <div className="flex flex-col items-center justify-center text-center text-gray-300 gap-4 h-full py-16">
-              <SparklesIcon className="w-16 h-16 text-brand-orange animate-pulse" />
-              <p className="font-semibold text-lg">Our AI is finding the best spots...</p>
-              <p className="text-sm">Please wait while we scan Instagram, TikTok, and more.</p>
-            </div>
-          )}
-          {error && <div className="text-red-400 text-center p-4 bg-red-900/50 rounded-lg">{error}</div>}
           
-          {!isLoading && !error && spots.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {spots.map((spot) => (
-                <div key={spot.place_id} className="bg-brand-dark-gray border border-white/10 rounded-lg overflow-hidden flex flex-col">
-                  <img 
-                    src={spot.imageUrls?.[0] || `https://picsum.photos/seed/${spot.place_id}/400/300`} 
-                    alt={spot.name}
-                    className="w-full h-48 object-cover bg-brand-dark"
-                    onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${spot.place_id}/400/300`; }}
-                  />
-                  <div className="p-4 flex-grow flex flex-col">
-                    <span className="bg-purple-500/20 text-purple-300 text-xs font-semibold px-2 py-1 rounded-full self-start mb-2">Un-registered</span>
-                    <h3 className="font-bold text-lg text-white mb-2 flex-grow">{spot.name}</h3>
-                    <p className="text-sm text-gray-300 leading-relaxed line-clamp-3">{spot.description}</p>
-                  </div>
-                </div>
-              ))}
+          {isAnythingLoading && (
+            <div className="flex flex-col items-center justify-center text-center text-gray-300 gap-4 py-16">
+              <AmalaLogoIcon className="w-16 h-16 text-brand-orange animate-pulse" />
+              <p className="font-semibold text-lg">Searching for the best spots...</p>
+              <p className="text-sm">Scanning the web and Google Maps.</p>
             </div>
           )}
 
-           {!isLoading && !error && spots.length === 0 && (
+          {geminiError && <div className="text-yellow-400 text-center p-4 bg-yellow-900/50 rounded-lg mb-4">{geminiError}</div>}
+          {googlePlacesError && <div className="text-red-400 text-center p-4 bg-red-900/50 rounded-lg mb-4">{googlePlacesError}</div>}
+          
+          {/* AI-Sourced Spots */}
+          {!isGeminiLoading && geminiSpots.length > 0 && (
+             <div className="mb-8">
+              <h2 className="text-2xl font-bold flex items-center gap-2 mb-4"><SparklesIcon className="w-6 h-6 text-purple-400" /> AI-Sourced Spots</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {geminiSpots.map((spot) => (
+                  <div key={spot.place_id} className="bg-brand-dark-gray border border-white/10 rounded-lg overflow-hidden flex flex-col">
+                    <div className="p-4 flex-grow flex flex-col">
+                      <span className="bg-purple-500/20 text-purple-300 text-xs font-semibold px-2 py-1 rounded-full self-start mb-2">From the Web</span>
+                      <h3 className="font-bold text-lg text-white mb-2 flex-grow">{spot.name}</h3>
+                      <p className="text-sm text-gray-300 leading-relaxed line-clamp-3">{spot.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Google Places Spots */}
+          {!isGooglePlacesLoading && googlePlacesSpots.length > 0 && (
+             <div className="mb-8">
+              <h2 className="text-2xl font-bold flex items-center gap-2 mb-4"><MapPinIcon className="w-6 h-6 text-green-400" /> Spots on Google Maps</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {googlePlacesSpots.map((spot) => (
+                  <div key={spot.place_id} className="bg-brand-dark-gray border border-white/10 rounded-lg p-4 flex gap-4 items-center">
+                     <img 
+                      src={spot.photos?.[0]?.getUrl() || `https://picsum.photos/seed/${spot.place_id}/200/200`} 
+                      alt={spot.name} 
+                      className="w-16 h-16 rounded-md object-cover flex-shrink-0 bg-brand-dark"
+                      onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${spot.place_id}/200/200`; }}
+                     />
+                     <div className="overflow-hidden">
+                        <h3 className="font-semibold text-white truncate">{spot.name}</h3>
+                        <p className="text-sm text-gray-400 truncate">{spot.vicinity}</p>
+                        <div className="flex items-center gap-2 text-sm text-gray-300 mt-1">
+                          <StarIcon className="w-4 h-4 text-yellow-400" />
+                          <span>{spot.rating} ({spot.user_ratings_total} reviews)</span>
+                        </div>
+                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+           {hasNoResults && (
              <div className="text-center text-gray-400 py-16">
-                <p>The AI couldn't find specific spots for your search.</p>
-                <p>Try being more specific, or continue to view registered spots on the map.</p>
+                <p className="text-lg">No spots found for your search.</p>
+                <p>Try being more specific, or submit the first spot in this area!</p>
             </div>
           )}
 
@@ -74,7 +114,6 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({ spots, isLoading,
               <h3 className="font-semibold text-white mb-3 text-center">Sources Used by AI</h3>
               <ul className="list-disc list-inside space-y-1 text-center">
                 {sources.map((source, index) => 
-                  // Fix: Check for source.web.uri before rendering to avoid broken links
                   source.web && source.web.uri ? (
                     <li key={index}>
                       <a href={source.web.uri} target="_blank" rel="noopener noreferrer" className="text-brand-orange/90 hover:text-brand-orange underline text-sm">
@@ -93,9 +132,10 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({ spots, isLoading,
         <div className="max-w-4xl mx-auto">
           <button 
             onClick={onViewRegisteredSpots}
-            className="w-full bg-brand-orange text-white font-semibold px-6 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg flex items-center justify-center gap-2 text-lg"
+            className="w-full bg-brand-orange text-white font-semibold px-6 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg flex items-center justify-center gap-2 text-lg disabled:bg-gray-500 disabled:cursor-not-allowed"
+            disabled={googlePlacesSpots.length === 0}
           >
-            View registered spots on Map
+            {googlePlacesSpots.length > 0 ? 'View on Map' : 'No Spots to View on Map'}
             <ChevronRightIcon className="w-6 h-6" />
           </button>
         </div>
