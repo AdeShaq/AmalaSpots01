@@ -2,43 +2,40 @@ import React, { useState, useEffect } from 'react';
 import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import { AmalaLogoIcon } from './icons/AmalaLogoIcon';
 import { AmalaSpot, User, GroundingChunk } from '../types';
-import AISuggestionsPage from './AISuggestionsPage';
 import SignUpPromptModal from './SignUpPromptModal';
 import OnboardingTour from './OnboardingTour';
 import { PaperAirplaneIcon } from './icons/PaperAirplaneIcon';
 import { PencilSquareIcon } from './icons/PencilSquareIcon';
 import { CheckBadgeIcon } from './icons/CheckBadgeIcon';
-
+import AgenticIntakeModal from './AgenticIntakeModal';
+import GeminiModal from './GeminiModal';
+import SpotDetail from './SpotDetail';
 
 interface DashboardProps {
   onLogout: () => void;
   user: User;
-  onStartSignUp: () => void; // New prop to handle navigation
+  onStartSignUp: () => void;
 }
 
-type ViewState = 'dashboard' | 'ai_suggestions';
-
 const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) => {
-  const [view, setView] = useState<ViewState>('dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   const [showTour, setShowTour] = useState(false);
   
-  // Modals state
   const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   
-  // States for Gemini Search
   const [isGeminiLoading, setIsGeminiLoading] = useState(false);
   const [geminiSpots, setGeminiSpots] = useState<AmalaSpot[]>([]);
   const [geminiSources, setGeminiSources] = useState<GroundingChunk[] | null>(null);
   const [geminiError, setGeminiError] = useState<string | null>(null);
 
-  // States for Google Places Search on suggestions page
   const [googlePlacesSpots, setGooglePlacesSpots] = useState<AmalaSpot[]>([]);
   const [isGooglePlacesLoading, setIsGooglePlacesLoading] = useState(false);
   const [googlePlacesError, setGooglePlacesError] = useState<string | null>(null);
 
+  const [selectedSpot, setSelectedSpot] = useState<AmalaSpot | null>(null);
+
   useEffect(() => {
-    // Show tour on first visit to dashboard
     const tourShown = localStorage.getItem('amalaSpotsDashboardTourShown');
     if (!tourShown) {
       setShowTour(true);
@@ -46,15 +43,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
   }, []);
 
   useEffect(() => {
-    // If the tour is not active AND the user is not verified, show the sign up prompt.
-    // This prevents the modal from appearing during the tour.
-    // A short delay makes the transition smoother after the tour closes.
     if (!showTour && !user.isVerified) {
         const timer = setTimeout(() => {
-            // Re-check if the tour is still not showing, in case of race conditions
             if (!localStorage.getItem('amalaSpotsDashboardTourShown')) return;
             setIsSignUpModalOpen(true);
-        }, 1000); // Show after 1 second
+        }, 1000);
         return () => clearTimeout(timer);
     }
   }, [user.isVerified, showTour]);
@@ -101,15 +94,20 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
     setGeminiError(null);
 
     try {
-        if (!process.env.API_KEY) {
+        const apiKey = "AIzaSyDMg1Bj80-qPpI-we_LWJTZKhNZJISJf9U";
+        if (!apiKey) {
             throw new Error("API key not found.");
         }
-        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        const prompt = `Based on a real-time web search, find popular and trending Amala spots related to the query: "${query}". Focus on recent mentions from social media (like Instagram, X, and TikTok), food blogs, and news articles.
+        const ai = new GoogleGenAI({ apiKey });
+        const prompt = `Based on a real-time web search, find popular and trending Amala spots related to the query: "${query}".
+        Focus on recent mentions from Instagram, X (formerly Twitter), and TikTok. Also consider food blogs and news articles.
         Return your findings as a JSON array of objects. Each object should represent an Amala spot and have the following properties:
         - "place_id": a unique string identifier for the spot (can be generated, e.g., based on the name).
         - "name": The name of the spot.
-        - "description": A brief, engaging description (2-3 sentences) of why it's popular or trending.
+        - "description": A brief, engaging description (2-3 sentences) of why it's popular or trending. Mention the source of the trend (e.g., "as seen on TikTok").
+        - "source": The name of the platform where the spot is trending (e.g., "Instagram", "TikTok", "Food Blog").
+        - "sourceUrl": A direct URL to the social media post, article, or review if available.
+        - "imageUrls": An array of strings containing direct URLs to images of the spot or the amala dish.
         
         ONLY return the JSON array. Do not include any other text, greetings, or explanations. The output must be valid JSON.`;
         
@@ -149,38 +147,26 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
     
     callGeminiApi(searchTerm);
     fetchGooglePlacesForSuggestions({ query: `amala ${searchTerm}` });
-    setView('ai_suggestions');
-  };
-  
-  const handleBackToDashboard = () => {
-    setView('dashboard');
-    setSearchTerm('');
-    setGeminiError(null);
-    setGooglePlacesError(null);
+    setIsSearchModalOpen(true);
   };
 
   const handleBecomeScout = () => {
     if (user.isVerified) {
-      // User is already a scout, maybe show a notification in a real app
       return;
     }
     onStartSignUp();
   };
   
-  if (view === 'ai_suggestions') {
-    return (
-        <AISuggestionsPage 
-            geminiSpots={geminiSpots}
-            isGeminiLoading={isGeminiLoading}
-            geminiError={geminiError}
-            googlePlacesSpots={googlePlacesSpots}
-            isGooglePlacesLoading={isGooglePlacesLoading}
-            googlePlacesError={googlePlacesError}
-            sources={geminiSources}
-            onBack={handleBackToDashboard}
-            searchTerm={searchTerm}
-        />
-    );
+  const handleSpotClick = (spot: AmalaSpot) => {
+    setSelectedSpot(spot);
+  };
+
+  const handleCloseModal = () => {
+    setIsSearchModalOpen(false);
+    setSelectedSpot(null);
+    setSearchTerm('');
+    setGeminiError(null);
+    setGooglePlacesError(null);
   }
 
   return (
@@ -278,6 +264,28 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
               onStartSignUp();
           }}
         />
+
+        <AgenticIntakeModal
+          isOpen={isSearchModalOpen}
+          onClose={handleCloseModal}
+          title={selectedSpot ? selectedSpot.name : "Amala Search Results"}
+        >
+          {selectedSpot ? (
+            <SpotDetail spot={selectedSpot} onBack={() => setSelectedSpot(null)} />
+          ) : (
+            <GeminiModal
+              geminiSpots={geminiSpots}
+              isGeminiLoading={isGeminiLoading}
+              geminiError={geminiError}
+              googlePlacesSpots={googlePlacesSpots}
+              isGooglePlacesLoading={isGooglePlacesLoading}
+              googlePlacesError={googlePlacesError}
+              sources={geminiSources}
+              searchTerm={searchTerm}
+              onSpotClick={handleSpotClick}
+            />
+          )}
+        </AgenticIntakeModal>
       </div>
     </>
   );
