@@ -30,9 +30,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLogin }) => {
               <button onClick={onLogin} className="bg-brand-orange text-white font-semibold px-8 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg text-lg">
                 Find Amala
               </button>
-              <button onClick={onLogin} className="bg-transparent border-2 border-brand-orange text-brand-orange font-semibold px-8 py-4 rounded-xl hover:bg-orange-50 transition-colors text-lg">
-                Register Your Spot
-              </button>
             </div>
           </div>
           <div className="flex justify-center items-center">

@@ -7,6 +7,9 @@ declare global {
     // This allows TypeScript to compile code that accesses `window.google` without errors,
     // which is necessary for the Google Maps JavaScript API.
     google: any;
+    // For Web Speech API
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
   }
 }
 

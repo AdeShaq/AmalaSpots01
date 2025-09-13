@@ -2,6 +2,22 @@ export enum ScreenState {
   LOADING,
   LOGGED_OUT,
   LOGGED_IN,
+  SIGNING_UP, // New state for the sign-up flow
+}
+
+export interface User {
+  name: string;
+  isVerified: boolean;
+  avatarUrl: string;
+  email?: string; // Add email to user type
+}
+
+export interface Review {
+  author: string;
+  avatarUrl: string;
+  rating: number;
+  comment: string;
+  timestamp: string;
 }
 
 export interface AmalaSpot {
@@ -18,5 +34,26 @@ export interface AmalaSpot {
       lat: () => number;
       lng: () => number;
     };
+  };
+  // New verification fields
+  verificationCount?: number;
+  isVerified?: boolean;
+  isAIVerified?: boolean;
+  imageUrls?: string[]; // For AI-sourced images
+  description?: string; // For AI-sourced description
+  // MVP fields
+  priceBand?: '$' | '$$' | '$$$';
+  hours?: string;
+  amalaFocus?: 'Gbegiri & Ewedu' | 'Just Ewedu' | 'Other';
+  reviews?: Review[];
+  submittedBy?: string;
+  photoProofUrl?: string; // Data URL or remote URL
+}
+
+export interface GroundingChunk {
+  web?: {
+    // Fix: Made uri and title optional to match @google/genai's GroundingChunk type
+    uri?: string;
+    title?: string;
   };
 }
