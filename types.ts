@@ -42,6 +42,7 @@ export interface AmalaSpot {
   isAIVerified?: boolean;
   imageUrls?: string[]; // For AI-sourced images
   description?: string; // For AI-sourced description
+  formatted_phone_number?: string; // For contact details in modal
   // MVP fields
   priceBand?: '$' | '$$' | '$$$';
   hours?: string;

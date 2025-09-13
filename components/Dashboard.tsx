@@ -79,7 +79,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
     const callback = (results: AmalaSpot[] | null, status: string) => {
         setIsGooglePlacesLoading(false);
         if (status === 'OK' && results) {
-            setGooglePlacesSpots(results as AmalaSpot[]);
+            // Limit to 4 results to prioritize AI suggestions
+            setGooglePlacesSpots(results.slice(0, 4) as AmalaSpot[]);
         } else if (status === 'ZERO_RESULTS') {
             setGooglePlacesSpots([]);
         } else {
@@ -247,6 +248,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
               <a
                   id="tour-near-me-btn"
                   href="https://amala-spot-map.vercel.app/"
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 bg-white/10 text-white font-semibold px-6 py-3 rounded-xl hover:bg-white/20 transition-colors shadow-lg text-lg w-full sm:w-auto"
               >
@@ -256,6 +258,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
               <a
                   id="tour-submit-spot-btn"
                   href="https://amala-spot-map.vercel.app/register"
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 bg-brand-orange text-white font-semibold px-6 py-3 rounded-xl hover:bg-orange-600 transition-colors shadow-lg text-lg w-full sm:w-auto"
               >
