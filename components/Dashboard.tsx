@@ -110,7 +110,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
         Return your findings as a JSON array of objects. Each object should represent an Amala spot and have the following properties:
         - "place_id": a unique string identifier for the spot (can be generated, e.g., based on the name).
         - "name": The name of the spot.
-        - "vicinity": The full address or a precise, recognizable location for the spot.
+        - "vicinity": The full and accurate street address for the spot. This is a mandatory field and must not be "address not available" or a vague location.
         - "formatted_phone_number": The publicly listed phone number for the spot, if available. If not found, this should be an empty string or null.
         - "description": A brief, engaging description (2-3 sentences) of why it's popular or trending.
         
@@ -219,7 +219,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
             >
               {user.isVerified ? 'Logout' : 'Exit'}
             </button>
-            <img src={user.avatarUrl} alt={user.name} className="w-10 h-10 rounded-full border-2 border-brand-orange" />
+            <img
+              src={user.avatarUrl}
+              alt={user.name}
+              className="w-10 h-10 rounded-full border-2 border-brand-orange"
+              width="40"
+              height="40"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
           </div>
         </header>
         
@@ -241,7 +250,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
                 placeholder="Search by area, e.g., 'Ikeja' or 'Surulere'"
                 className="w-full bg-brand-dark-gray border border-white/20 rounded-full py-4 pl-6 pr-16 text-white placeholder-gray-500 focus:ring-2 focus:ring-brand-orange focus:outline-none text-lg"
               />
-              <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 bg-brand-orange p-3 rounded-full hover:bg-orange-600 transition-colors">
+              <button type="submit" aria-label="Search" className="absolute right-3 top-1/2 -translate-y-1/2 bg-brand-orange p-3 rounded-full hover:bg-orange-600 transition-colors">
                 <PaperAirplaneIcon className="w-6 h-6 text-white" />
               </button>
             </form>
