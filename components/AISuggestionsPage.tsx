@@ -34,7 +34,7 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
     <>
       <div className="flex flex-col h-screen bg-brand-dark text-white">
         <header className="p-4 border-b border-white/10 flex items-center gap-4 flex-shrink-0">
-          <button onClick={onBack} className="p-2 rounded-full hover:bg-white/10">
+          <button onClick={onBack} className="p-2 rounded-full hover:bg-white/10" aria-label="Back to search">
             <ChevronLeftIcon className="w-6 h-6" />
           </button>
           <div className="flex items-center gap-2">
@@ -103,6 +103,10 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
                         src={spot.photos?.[0]?.getUrl() || `https://picsum.photos/seed/${spot.place_id}/200/200`} 
                         alt={spot.name} 
                         className="w-16 h-16 rounded-md object-cover flex-shrink-0 bg-brand-dark"
+                        width="64"
+                        height="64"
+                        loading="lazy"
+                        decoding="async"
                         onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${spot.place_id}/200/200`; }}
                       />
                       <div className="overflow-hidden">

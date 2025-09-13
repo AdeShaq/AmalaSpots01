@@ -63,7 +63,7 @@ const SpotDetailModal: React.FC<SpotDetailModalProps> = ({ spot, onClose }) => {
     } else {
       url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.name + ', ' + (spot.vicinity || ''))}`;
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.location.href = url;
   };
 
   const handleCallClick = () => {
@@ -89,7 +89,7 @@ const SpotDetailModal: React.FC<SpotDetailModalProps> = ({ spot, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="relative">
-          <img src={imageUrl} alt={spot.name} className="w-full h-48 object-cover rounded-t-2xl bg-brand-dark" />
+          <img src={imageUrl} alt={spot.name} className="w-full h-48 object-cover rounded-t-2xl bg-brand-dark" width="512" height="192" decoding="async" />
           <button 
             onClick={onClose} 
             className="absolute top-4 right-4 p-1.5 rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors" 
