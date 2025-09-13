@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { AmalaLogoIcon } from './icons/AmalaLogoIcon';
 
 interface LandingPageProps {
@@ -6,6 +6,22 @@ interface LandingPageProps {
 }
 
 const LandingPage: React.FC<LandingPageProps> = ({ onLogin }) => {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const images = [
+    'https://res.cloudinary.com/dta4rqdyc/image/upload/v1757780449/Image_fx_xzzczy.png',
+    'https://res.cloudinary.com/dta4rqdyc/image/upload/v1757780449/Image_fx_3_bo4or7.png',
+    'https://res.cloudinary.com/dta4rqdyc/image/upload/v1757780449/Image_fx_2_fjp3ts.png',
+    'https://res.cloudinary.com/dta4rqdyc/image/upload/v1757780449/Image_fx_1_ngjhr1.png'
+  ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length);
+    }, 2000); // Change image every 2 seconds
+
+    return () => clearInterval(interval); // Cleanup on unmount
+  }, [images.length]);
+
   return (
     <div className="bg-brand-cream text-brand-dark-brown min-h-screen flex flex-col">
       <header className="container mx-auto px-6 py-8">
@@ -33,16 +49,25 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLogin }) => {
             </div>
           </div>
           <div className="flex justify-center items-center">
-            <div className="bg-white p-4 rounded-[40px] shadow-2xl">
-              <div className="bg-[#E0F2F1] rounded-[32px] overflow-hidden p-6">
-                 <div className="bg-white rounded-[24px] shadow-inner p-2 w-72 h-[550px]">
-                    <div className="w-full h-full bg-cover bg-center rounded-[18px] flex flex-col justify-between" style={{backgroundImage: "url('https://picsum.photos/300/600?image=106')"}}>
-                       <div className="p-4 text-center">
-                         <p className="text-brand-dark-brown text-sm font-bold">AmalaSpots</p>
-                       </div>
-                    </div>
-                 </div>
-              </div>
+            {/* iPhone Mockup */}
+            <div className="relative mx-auto border-gray-800 dark:border-gray-800 bg-gray-800 border-[14px] rounded-[2.5rem] h-[600px] w-[300px] shadow-xl">
+                <div className="w-[148px] h-[18px] bg-gray-800 top-0 rounded-b-[1rem] left-1/2 -translate-x-1/2 absolute"></div>
+                <div className="h-[46px] w-[3px] bg-gray-800 absolute -left-[17px] top-[124px] rounded-l-lg"></div>
+                <div className="h-[46px] w-[3px] bg-gray-800 absolute -left-[17px] top-[178px] rounded-l-lg"></div>
+                <div className="h-[64px] w-[3px] bg-gray-800 absolute -right-[17px] top-[142px] rounded-r-lg"></div>
+                <div className="rounded-[2rem] overflow-hidden w-full h-full bg-white dark:bg-gray-800 relative">
+                    {/* Slideshow Images */}
+                    {images.map((src, index) => (
+                        <img
+                            key={src}
+                            src={src}
+                            alt={`Amala Spot Screenshot ${index + 1}`}
+                            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${
+                                currentImageIndex === index ? 'opacity-100' : 'opacity-0'
+                            }`}
+                        />
+                    ))}
+                </div>
             </div>
           </div>
         </div>

@@ -166,6 +166,61 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
     handleSearchTrigger(searchQuery, query);
   };
 
+  const handleFindNearMe = () => {
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported by your browser.");
+      return;
+    }
+    
+    if (!window.google) {
+      setError("Map services are not available right now. Please try again later.");
+      return;
+    }
+  
+    setIsLoading(true);
+    setError(null);
+  
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        const userLocation = new window.google.maps.LatLng(latitude, longitude);
+  
+        setMapCenter({ lat: latitude, lng: longitude });
+
+        const searchQuery = {
+          location: userLocation,
+          radius: 5000, // 5km radius
+          keyword: 'amala',
+        };
+        
+        const textualQuery = "trending amala spots near me";
+        setSearchTerm("Near Me");
+        handleSearchTrigger(searchQuery, textualQuery);
+        setIsLoading(false);
+      },
+      (err) => {
+        setIsLoading(false);
+        let errorMessage = "Could not get your location. ";
+        switch (err.code) {
+            case err.PERMISSION_DENIED:
+                errorMessage += "Please allow location access in your browser settings.";
+                break;
+            case err.POSITION_UNAVAILABLE:
+                errorMessage += "Location information is unavailable.";
+                break;
+            case err.TIMEOUT:
+                errorMessage += "The request to get user location timed out.";
+                break;
+            default:
+                errorMessage += "An unknown error occurred.";
+                break;
+        }
+        setError(errorMessage);
+        alert(errorMessage); // Also show an alert for immediate feedback
+      }
+    );
+  };
+
 
   const handleViewRegisteredSpots = () => {
     setView('map_results');
@@ -297,10 +352,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
         </div>
 
         <div className="flex flex-wrap justify-center gap-4">
-          <a href="https://amala-spot-map.vercel.app/" target="_blank" rel="noopener noreferrer" className="bg-brand-dark-gray text-white/90 font-medium px-6 py-3 rounded-full flex items-center gap-3 hover:bg-white/20 transition-colors">
+          <button onClick={handleFindNearMe} className="bg-brand-dark-gray text-white/90 font-medium px-6 py-3 rounded-full flex items-center gap-3 hover:bg-white/20 transition-colors">
             <PaperAirplaneIcon className="w-5 h-5 -rotate-45" />
             Find spots near me
-          </a>
+          </button>
            <button onClick={handleTrendingSearch} className="bg-brand-dark-gray text-white/90 font-medium px-6 py-3 rounded-full flex items-center gap-3 hover:bg-white/20 transition-colors">
             <TrendingUpIcon className="w-5 h-5" />
             Trending Now
