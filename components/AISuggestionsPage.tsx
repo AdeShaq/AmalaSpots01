@@ -48,8 +48,8 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
           {isAnythingLoading && (
             <div className="flex flex-col items-center justify-center text-center text-gray-300 gap-4 py-16">
               <AmalaLogoIcon className="w-16 h-16 text-brand-orange animate-pulse" />
-              <p className="font-semibold text-lg">Searching for the best spots...</p>
-              <p className="text-sm">Scanning the web and Google Maps.</p>
+              <p className="font-semibold text-lg">Gathering information from the internet...</p>
+              <p className="text-sm">Please wait while we fetch the latest data from Google Maps.</p>
             </div>
           )}
 
@@ -93,6 +93,14 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
                         <div className="flex items-center gap-2 text-sm text-gray-300 mt-1">
                           <StarIcon className="w-4 h-4 text-yellow-400" />
                           <span>{spot.rating} ({spot.user_ratings_total} reviews)</span>
+                        </div>
+                        <div className="mt-4 flex items-center gap-2">
+                          <a href={`https://www.google.com/maps/place/?q=place_id:${spot.place_id}`} target="_blank" rel="noopener noreferrer" className="text-xs bg-blue-500/20 hover:bg-blue-500/40 text-blue-300 font-semibold px-3 py-1.5 rounded-full transition-colors">
+                            View on Map
+                          </a>
+                          <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(spot.vicinity)}&destination_place_id=${spot.place_id}`} target="_blank" rel="noopener noreferrer" className="text-xs bg-green-500/20 hover:bg-green-500/40 text-green-300 font-semibold px-3 py-1.5 rounded-full transition-colors">
+                            Get Directions
+                          </a>
                         </div>
                      </div>
                   </div>
