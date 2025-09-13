@@ -110,6 +110,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
         Return your findings as a JSON array of objects. Each object should represent an Amala spot and have the following properties:
         - "place_id": a unique string identifier for the spot (can be generated, e.g., based on the name).
         - "name": The name of the spot.
+        - "vicinity": The full address or a precise, recognizable location for the spot.
+        - "formatted_phone_number": The publicly listed phone number for the spot, if available. If not found, this should be an empty string or null.
         - "description": A brief, engaging description (2-3 sentences) of why it's popular or trending.
         
         ONLY return the JSON array. Do not include any other text, greetings, or explanations. The output must be valid JSON.`;
@@ -248,8 +250,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
               <a
                   id="tour-near-me-btn"
                   href="https://amala-spot-map.vercel.app/"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 bg-white/10 text-white font-semibold px-6 py-3 rounded-xl hover:bg-white/20 transition-colors shadow-lg text-lg w-full sm:w-auto"
               >
                 <PaperAirplaneIcon className="w-6 h-6" />
@@ -258,8 +258,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
               <a
                   id="tour-submit-spot-btn"
                   href="https://amala-spot-map.vercel.app/register"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 bg-brand-orange text-white font-semibold px-6 py-3 rounded-xl hover:bg-orange-600 transition-colors shadow-lg text-lg w-full sm:w-auto"
               >
                 <PencilSquareIcon className="w-6 h-6" />

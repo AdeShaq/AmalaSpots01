@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { AmalaSpot } from '../types';
 import { CloseIcon } from './icons/CloseIcon';
 import { StarIcon } from './icons/StarIcon';
@@ -13,24 +13,68 @@ interface SpotDetailModalProps {
 }
 
 const SpotDetailModal: React.FC<SpotDetailModalProps> = ({ spot, onClose }) => {
+  const [details, setDetails] = useState<Partial<AmalaSpot>>({});
+  const [isFetchingDetails, setIsFetchingDetails] = useState(false);
+
+  useEffect(() => {
+    if (!spot) {
+      setDetails({});
+      return;
+    }
+
+    setDetails({}); // Reset details when spot changes
+    
+    const isFromGoogle = !!spot.geometry;
+    const needsDetailsFetch = isFromGoogle && !spot.formatted_phone_number;
+
+    if (needsDetailsFetch) {
+      if (!window.google) return;
+      const mapDiv = document.createElement('div');
+      const placesService = new window.google.maps.places.PlacesService(mapDiv);
+      
+      setIsFetchingDetails(true);
+      placesService.getDetails({
+        placeId: spot.place_id,
+        fields: ['formatted_phone_number'] // Only fetch what's needed
+      }, (place: AmalaSpot | null, status: string) => {
+        setIsFetchingDetails(false);
+        if (status === 'OK' && place) {
+          setDetails({ formatted_phone_number: place.formatted_phone_number });
+        }
+      });
+    }
+  }, [spot]);
+
   if (!spot) return null;
 
+  const detailedSpot = { ...spot, ...details };
+  const phoneNumber = detailedSpot.formatted_phone_number;
   const isFromGoogle = !!spot.geometry;
+  
   const imageUrl = isFromGoogle 
-    // FIX: Removed arguments from getUrl to match the type definition.
     ? spot.photos?.[0]?.getUrl() || `https://picsum.photos/seed/${spot.place_id}/800/600`
     : spot.imageUrls?.[0] || `https://picsum.photos/seed/${spot.place_id}/800/600`;
 
-  const handleMapClick = () => {
+  const handleDirectionsClick = () => {
     let url;
     if (spot.geometry?.location) {
-      const lat = spot.geometry.location.lat();
-      const lng = spot.geometry.location.lng();
-      url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}&query_place_id=${spot.place_id}`;
+      const destination = encodeURIComponent(`${spot.name}, ${spot.vicinity}`);
+      url = `https://www.google.com/maps/dir/?api=1&destination=${destination}&destination_place_id=${spot.place_id}`;
     } else {
       url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.name + ', ' + (spot.vicinity || ''))}`;
     }
     window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCallClick = () => {
+    if (!phoneNumber) return;
+    window.location.href = `tel:${phoneNumber.replace(/\s/g, '')}`;
+  };
+
+  const handleWhatsAppClick = () => {
+    if (!phoneNumber) return;
+    const cleanedNumber = phoneNumber.replace(/[^\d+]/g, '');
+    window.open(`https://wa.me/${cleanedNumber}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -87,20 +131,27 @@ const SpotDetailModal: React.FC<SpotDetailModalProps> = ({ spot, onClose }) => {
           {spot.description && <p className="text-gray-300 mb-6">{spot.description}</p>}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
-            <button onClick={handleMapClick} className="flex flex-col items-center justify-center p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors">
+            <button onClick={handleDirectionsClick} className="flex flex-col items-center justify-center p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors">
               <ExternalLinkIcon className="w-6 h-6 text-brand-orange mb-1" />
-              <span className="text-sm font-medium text-white">View on Map</span>
+              <span className="text-sm font-medium text-white">Get Directions</span>
             </button>
-            <button className="flex flex-col items-center justify-center p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors cursor-not-allowed opacity-50">
+            <button 
+              onClick={handleCallClick}
+              disabled={!phoneNumber || isFetchingDetails}
+              className="flex flex-col items-center justify-center p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <PhoneIcon className="w-6 h-6 text-brand-orange mb-1" />
-              <span className="text-sm font-medium text-white">Call</span>
+              <span className="text-sm font-medium text-white">{isFetchingDetails ? '...' : 'Call'}</span>
             </button>
-             <button className="flex flex-col items-center justify-center p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors cursor-not-allowed opacity-50">
+             <button
+              onClick={handleWhatsAppClick}
+              disabled={!phoneNumber || isFetchingDetails}
+              className="flex flex-col items-center justify-center p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <WhatsAppIcon className="w-6 h-6 text-brand-orange mb-1" />
-              <span className="text-sm font-medium text-white">WhatsApp</span>
+              <span className="text-sm font-medium text-white">{isFetchingDetails ? '...' : 'WhatsApp'}</span>
             </button>
           </div>
-          <p className="text-xs text-gray-500 text-center mt-3">*Contact features are for demonstration purposes.</p>
         </div>
       </div>
     </div>

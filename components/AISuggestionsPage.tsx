@@ -74,7 +74,13 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
                       <div className="p-4 flex-grow flex flex-col">
                         <span className="bg-teal-500/20 text-teal-300 text-xs font-semibold px-2 py-1 rounded-full self-start mb-2">From the Web</span>
                         <h3 className="font-bold text-lg text-white mb-2 flex-grow">{spot.name}</h3>
-                        <p className="text-sm text-gray-300 leading-relaxed line-clamp-3">{spot.description}</p>
+                        <p className="text-sm text-gray-300 leading-relaxed line-clamp-3 mb-3">{spot.description}</p>
+                         {spot.vicinity && (
+                            <div className="flex items-center gap-2 text-sm text-gray-400 mt-auto pt-3 border-t border-white/10">
+                                <MapPinIcon className="w-4 h-4 flex-shrink-0" />
+                                <span className="truncate">{spot.vicinity}</span>
+                            </div>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -142,7 +148,7 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
         <footer className="p-4 border-t border-white/10 flex-shrink-0 backdrop-blur-sm bg-brand-dark/50 sticky bottom-0">
           <div className="max-w-4xl mx-auto">
             <button 
-              onClick={() => { window.open('https://amala-spot-map.vercel.app/', '_blank'); }}
+              onClick={() => { window.location.href = 'https://amala-spot-map.vercel.app/'; }}
               className="w-full bg-brand-orange text-white font-semibold px-6 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg flex items-center justify-center gap-2 text-lg disabled:bg-gray-500 disabled:cursor-not-allowed"
               disabled={googlePlacesSpots.length === 0}
             >
