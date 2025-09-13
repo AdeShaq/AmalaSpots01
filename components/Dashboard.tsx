@@ -103,7 +103,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
 
     try {
         if (!process.env.API_KEY) {
-            throw new Error("API key not found.");
+            throw new Error("Configuration Error: The Gemini API key is missing. To enable AI-powered search, please add your Gemini API key as an environment variable named 'API_KEY' in your hosting provider's settings (e.g., Vercel) and redeploy the application.");
         }
         const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
         const prompt = `Based on a real-time web search, find popular and trending Amala spots related to the query: "${query}". Focus on recent mentions from social media (like Instagram, X, and TikTok), food blogs, and news articles.

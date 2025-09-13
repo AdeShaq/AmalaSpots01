@@ -48,7 +48,7 @@ const AgenticIntakeModal: React.FC<AgenticIntakeModalProps> = ({ isOpen, onClose
         
         const initializeChat = async () => {
             if (!process.env.API_KEY) {
-                setMessages([{ sender: 'ai', text: "Error: API key is not configured." }]);
+                setMessages([{ sender: 'ai', text: "Configuration Error: The Gemini API key is missing. To use the AI agent, please add your Gemini API key as an environment variable named 'API_KEY' in your hosting provider's settings (e.g., Vercel) and then reopen this agent." }]);
                 return;
             }
             const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
