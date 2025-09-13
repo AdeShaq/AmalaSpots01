@@ -1,19 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import { AmalaLogoIcon } from './icons/AmalaLogoIcon';
-import { StarIcon } from './icons/StarIcon';
-import { ClockIcon } from './icons/ClockIcon';
-import { MicrophoneIcon } from './icons/MicrophoneIcon';
-import { PaperAirplaneIcon } from './icons/PaperAirplaneIcon';
-import { PencilSquareIcon } from './icons/PencilSquareIcon';
-import { CheckBadgeIcon } from './icons/CheckBadgeIcon';
 import { AmalaSpot, User, GroundingChunk } from '../types';
 import MapResults from './MapResults';
-import SubmitSpotModal from './SubmitSpotModal';
-import AgenticIntakeModal from './AgenticIntakeModal';
 import AISuggestionsPage from './AISuggestionsPage';
 import SignUpPromptModal from './SignUpPromptModal';
 import { TrendingUpIcon } from './icons/TrendingUpIcon';
+import { MapPinIcon } from './icons/MapPinIcon';
+import { PencilSquareIcon } from './icons/PencilSquareIcon';
+
 
 interface DashboardProps {
   onLogout: () => void;
@@ -30,11 +25,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mapCenter, setMapCenter] = useState({ lat: 6.5244, lng: 3.3792 }); // Default to Lagos
-  const [lastSearchQuery, setLastSearchQuery] = useState<any>(null);
-
+  
   // Modals state
-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
-  const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
   const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
   
   // States for Gemini Search
@@ -47,6 +39,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
   const [googlePlacesSpots, setGooglePlacesSpots] = useState<AmalaSpot[]>([]);
   const [isGooglePlacesLoading, setIsGooglePlacesLoading] = useState(false);
   const [googlePlacesError, setGooglePlacesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // If the user is not verified, show them the prompt to sign up after a short delay.
+    if (!user.isVerified) {
+        const timer = setTimeout(() => {
+            setIsSignUpModalOpen(true);
+        }, 2000); // Show after 2 seconds
+        return () => clearTimeout(timer);
+    }
+  }, [user.isVerified]);
 
 
   const performSearch = (request: any) => {
@@ -72,8 +74,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
             lng: results[0].geometry.location.lng(),
           });
         }
+        setView('map_results');
       } else if (status === 'ZERO_RESULTS') {
-        setError('No registered Amala spots found on the map. Try a different search.');
+        setError('No registered Amala spots found on the map for this search.');
         setSearchResults([]);
       } else {
         setError('Failed to fetch map data. Please try again later.');
@@ -105,7 +108,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
         if (status === 'OK' && results) {
             setGooglePlacesSpots(results as AmalaSpot[]);
         } else if (status === 'ZERO_RESULTS') {
-            // This is not an error, just no results found.
             setGooglePlacesSpots([]);
         } else {
             console.error('Places Suggestion failed with status:', status);
@@ -130,8 +132,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
             throw new Error("API key not found.");
         }
         const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        const prompt = `Based on a real-time web search, find popular and trending Amala spots related to the query: "${query}". Focus on recent mentions from social media (Instagram, TikTok, Twitter) and food blogs. Format your answer as a simple list. For each spot, use "## " for the name, followed by a brief description on the next line. Do not include images or URLs in your response. For example:\n\n## Mama Ope's Place\nA very popular spot in Ikeja known for its authentic taste.\n\n## Iya Eba Restaurant\nTrending on TikTok for their massive portions.`;
-
+        const prompt = `Based on a real-time web search, find popular and trending Amala spots related to the query: "${query}". Focus on recent mentions from social media (like Instagram, X, and TikTok), food blogs, and news articles.
+        Return your findings as a JSON array of objects. Each object should represent an Amala spot and have the following properties:
+        - "place_id": a unique string identifier for the spot (can be generated, e.g., based on the name).
+        - "name": The name of the spot.
+        - "description": A brief, engaging description (2-3 sentences) of why it's popular or trending.
+        
+        ONLY return the JSON array. Do not include any other text, greetings, or explanations. The output must be valid JSON.`;
+        
         const response: GenerateContentResponse = await ai.models.generateContent({
             model: "gemini-2.5-flash",
             contents: prompt,
@@ -139,180 +147,96 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
                 tools: [{googleSearch: {}}],
             },
         });
-        
-        const sources = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-        setGeminiSources(sources || null);
 
-        const responseText = response.text;
+        if (response.candidates?.[0]?.groundingMetadata?.groundingChunks) {
+            setGeminiSources(response.candidates[0].groundingMetadata.groundingChunks as GroundingChunk[]);
+        }
         
-        // Parse the text response instead of JSON
-        const spotsFromAI: AmalaSpot[] = responseText
-            .split('## ')
-            .filter(text => text.trim() !== '')
-            .map((textBlock, index) => {
-                const lines = textBlock.trim().split('\n');
-                const name = lines[0].trim();
-                const description = lines.slice(1).join(' ').trim();
-                
-                return {
-                    place_id: `gemini-${index}-${Date.now()}`,
-                    name: name,
-                    description: description || "No description provided by AI.",
-                    vicinity: 'Sourced by AI from the web',
-                    rating: 0,
-                    user_ratings_total: 0,
-                };
-            });
-
-        if (spotsFromAI.length === 0) {
-          setGeminiError("The AI couldn't find any trending spots from its web search. Check the map results below!");
+        try {
+            let jsonString = response.text;
+            jsonString = jsonString.replace(/^```json\s*/, '').replace(/```$/, '');
+            const parsedSpots = JSON.parse(jsonString);
+            setGeminiSpots(parsedSpots);
+        } catch (parseError) {
+            console.error("Failed to parse Gemini response:", parseError, "Raw response:", response.text);
+            setGeminiError("The AI found some trending spots, but I had trouble understanding the format.");
         }
 
-        setGeminiSpots(spotsFromAI);
-
-    } catch (err) {
-        console.error("Gemini API error:", err);
-        setGeminiError("Sorry, our AI assistant couldn't fetch results. The web is a big place!");
+    } catch (e: any) {
+        console.error(e);
+        setGeminiError(e.message || "An error occurred while searching for trending spots.");
     } finally {
         setIsGeminiLoading(false);
     }
   };
 
-
-  const handleSearchTrigger = (searchQuery: any, textualQuery: string) => {
-    setLastSearchQuery(searchQuery);
-    // Call both APIs simultaneously
-    callGeminiApi(textualQuery);
-    fetchGooglePlacesForSuggestions(searchQuery);
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchTerm.trim()) return;
+    
+    callGeminiApi(searchTerm);
+    fetchGooglePlacesForSuggestions({ query: `amala ${searchTerm}` });
     setView('ai_suggestions');
   };
   
-  const handleTextSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && searchTerm.trim() !== '') {
-        const query = searchTerm.trim();
-        const searchQuery = {
-            query: query + ' amala',
-        };
-        handleSearchTrigger(searchQuery, query);
-    }
-  };
-
-  const handleTrendingSearch = () => {
-    const query = "trending amala spots right now";
-    const searchQuery = { query }; // Use a text search for trending
-    setSearchTerm("Trending Now");
-    handleSearchTrigger(searchQuery, query);
-  };
-
-  const handleFindNearMe = () => {
+  const handleFindNearby = () => {
     if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser.");
+      setError('Geolocation is not supported by your browser.');
       return;
     }
-    
-    if (!window.google) {
-      setError("Map services are not available right now. Please try again later.");
-      return;
-    }
-  
+
     setIsLoading(true);
-    setError(null);
-  
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        const userLocation = new window.google.maps.LatLng(latitude, longitude);
-  
+        const location = new window.google.maps.LatLng(latitude, longitude);
         setMapCenter({ lat: latitude, lng: longitude });
-
-        const searchQuery = {
-          location: userLocation,
-          radius: 5000, // 5km radius
-          keyword: 'amala',
+        const request = {
+            location: location,
+            radius: '5000', // 5km
+            keyword: 'amala'
         };
-        
-        const textualQuery = "trending amala spots near me";
-        setSearchTerm("Near Me");
-        handleSearchTrigger(searchQuery, textualQuery);
-        setIsLoading(false);
+        performSearch(request);
       },
-      (err) => {
+      () => {
+        setError('Unable to retrieve your location.');
         setIsLoading(false);
-        let errorMessage = "Could not get your location. ";
-        switch (err.code) {
-            case err.PERMISSION_DENIED:
-                errorMessage += "Please allow location access in your browser settings.";
-                break;
-            case err.POSITION_UNAVAILABLE:
-                errorMessage += "Location information is unavailable.";
-                break;
-            case err.TIMEOUT:
-                errorMessage += "The request to get user location timed out.";
-                break;
-            default:
-                errorMessage += "An unknown error occurred.";
-                break;
-        }
-        setError(errorMessage);
-        alert(errorMessage); // Also show an alert for immediate feedback
       }
     );
   };
-
-
-  const handleViewRegisteredSpots = () => {
-    setView('map_results');
-    // We re-run the search for the map view to ensure data is fresh.
-    performSearch(lastSearchQuery);
-  };
   
-  const handleAddNewSpot = (newSpotData: Omit<AmalaSpot, 'place_id' | 'rating' | 'user_ratings_total'>) => {
-    const newSpot: AmalaSpot = {
-      ...newSpotData,
-      place_id: `custom-${new Date().getTime()}`,
-      rating: 4.5, // Give new spots a good default rating
-      user_ratings_total: 1,
-      isVerified: false,
-      verificationCount: 1,
-      submittedBy: user.name,
-       reviews: [{
-        author: 'System',
-        avatarUrl: 'https://picsum.photos/seed/system/100/100',
-        rating: 5,
-        comment: `${newSpotData.submittedBy || 'A user'} submitted this new spot!`,
-        timestamp: new Date().toISOString()
-      }]
-    };
-    setSearchResults(prevResults => [newSpot, ...prevResults]);
-    setView('map_results');
+  const handleBackToDashboard = () => {
+    setView('dashboard');
+    setSearchTerm('');
+    setError(null);
+    setGeminiError(null);
+    setGooglePlacesError(null);
   };
 
-  const handleSubmitSpotClick = () => {
+  const handleBecomeScout = () => {
     if (user.isVerified) {
-      setIsSubmitModalOpen(true);
-    } else {
-      setIsSignUpModalOpen(true);
+      // User is already a scout, maybe show a notification in a real app
+      return;
     }
-  };
-  
-  const handleAgentClick = () => {
-    if (user.isVerified) {
-      setIsAgentModalOpen(true);
-    } else {
-      setIsSignUpModalOpen(true);
-    }
-  };
-  
-  const handleVerifySpotClick = () => {
-    if (user.isVerified) {
-      window.open('https://amala-spot-map.vercel.app/', '_blank', 'noopener,noreferrer');
-    } else {
-      setIsSignUpModalOpen(true);
-    }
+    onStartSignUp();
   };
 
+  if (view === 'map_results') {
+    return (
+      <MapResults
+        results={searchResults}
+        isLoading={isLoading}
+        error={error}
+        onBack={handleBackToDashboard}
+        center={mapCenter}
+        user={user}
+      />
+    );
+  }
+  
   if (view === 'ai_suggestions') {
-    return <AISuggestionsPage
+    return (
+        <AISuggestionsPage 
             geminiSpots={geminiSpots}
             isGeminiLoading={isGeminiLoading}
             geminiError={geminiError}
@@ -320,101 +244,91 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
             isGooglePlacesLoading={isGooglePlacesLoading}
             googlePlacesError={googlePlacesError}
             sources={geminiSources}
-            onViewRegisteredSpots={handleViewRegisteredSpots}
-            onBack={() => setView('dashboard')}
-            searchTerm={searchTerm || 'your area'}
-           />;
-  }
-
-
-  if (view === 'map_results') {
-    return <MapResults 
-              user={user}
-              results={searchResults}
-              isLoading={isLoading}
-              error={error}
-              onBack={() => setView('ai_suggestions')}
-              center={mapCenter}
-            />;
+            onBack={handleBackToDashboard}
+            searchTerm={searchTerm}
+        />
+    );
   }
 
   return (
     <div className="bg-brand-dark text-white min-h-screen flex flex-col">
-       <SignUpPromptModal
-        isOpen={isSignUpModalOpen}
-        onClose={() => setIsSignUpModalOpen(false)}
-        onConfirm={() => {
-            onStartSignUp(); // Navigate to the sign up page
-            setIsSignUpModalOpen(false);
-        }}
-       />
-       <SubmitSpotModal
-        isOpen={isSubmitModalOpen}
-        onClose={() => setIsSubmitModalOpen(false)}
-        onSubmit={handleAddNewSpot}
-        user={user}
-       />
-       <AgenticIntakeModal
-        isOpen={isAgentModalOpen}
-        onClose={() => setIsAgentModalOpen(false)}
-        onSubmit={handleAddNewSpot}
-        user={user}
-       />
-      <header className="container mx-auto px-6 py-8">
-        <nav className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <AmalaLogoIcon className="w-8 h-8 text-brand-orange" />
-            <span className="text-2xl font-bold">AmalaSpots</span>
-          </div>
-          <button onClick={onLogout} className="w-12 h-12 rounded-full overflow-hidden border-2 border-brand-orange">
-            <img src={user.avatarUrl} alt="User profile" className="w-full h-full object-cover" />
-          </button>
-        </nav>
-      </header>
-
-      <main className="flex-grow flex flex-col items-center justify-center text-center px-4">
-        <h1 className="text-4xl md:text-5xl font-bold mb-8 flex items-center gap-3">
-          Good afternoon
-          <StarIcon className="w-8 h-8 text-brand-orange" />
-        </h1>
-        
-        <div className="w-full max-w-2xl bg-brand-dark-gray/80 rounded-full flex items-center px-6 py-4 shadow-lg mb-6 backdrop-blur-sm border border-white/10">
-          <ClockIcon className="w-6 h-6 text-gray-400" />
-          <input 
-            type="text" 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleTextSearch}
-            placeholder="Find amala in Ikeja, Lagos..."
-            className="flex-grow bg-transparent text-lg text-white placeholder-gray-400 focus:outline-none mx-4"
-          />
-          <button onClick={handleAgentClick} aria-label="Use AI Agent">
-            <MicrophoneIcon className="w-6 h-6 text-gray-400 cursor-pointer hover:text-white transition-colors" />
-          </button>
+      <header className="container mx-auto px-6 py-4 flex justify-between items-center flex-shrink-0">
+        <div className="flex items-center gap-2">
+          <AmalaLogoIcon className="w-8 h-8 text-brand-orange" />
+          <span className="text-2xl font-bold">AmalaSpots</span>
         </div>
-
-        <div className="flex flex-wrap justify-center gap-4">
-          <button onClick={handleFindNearMe} className="bg-brand-dark-gray text-white/90 font-medium px-6 py-3 rounded-full flex items-center gap-3 hover:bg-white/20 transition-colors">
-            <PaperAirplaneIcon className="w-5 h-5 -rotate-45" />
-            Find spots near me
-          </button>
-           <button onClick={handleTrendingSearch} className="bg-brand-dark-gray text-white/90 font-medium px-6 py-3 rounded-full flex items-center gap-3 hover:bg-white/20 transition-colors">
-            <TrendingUpIcon className="w-5 h-5" />
-            Trending Now
-          </button>
-          <button onClick={handleSubmitSpotClick} className="bg-brand-dark-gray text-white/90 font-medium px-6 py-3 rounded-full flex items-center gap-3 hover:bg-white/20 transition-colors">
-            <PencilSquareIcon className="w-5 h-5" />
-            Submit a new spot
-          </button>
-          <button onClick={handleVerifySpotClick} className="bg-brand-dark-gray text-white/90 font-medium px-6 py-3 rounded-full flex items-center gap-3 hover:bg-white/20 transition-colors">
-            <CheckBadgeIcon className="w-5 h-5" />
-            Verify a spot
-          </button>
+        <div className="flex items-center gap-4">
+            <button 
+                onClick={handleBecomeScout}
+                className="bg-brand-orange/20 text-brand-orange font-semibold px-4 py-2 rounded-lg text-sm hover:bg-brand-orange/30 transition-colors"
+            >
+                Become a Scout
+            </button>
+            <button onClick={onLogout} className="bg-white/10 text-gray-300 font-semibold px-4 py-2 rounded-lg text-sm hover:bg-white/20 transition-colors">
+                Logout
+            </button>
+            <img src={user.avatarUrl} alt={user.name} className="w-10 h-10 rounded-full border-2 border-brand-orange" />
+        </div>
+      </header>
+      
+      <main className="flex-grow flex flex-col items-center justify-center container mx-auto px-6 text-center">
+        <div className="w-full max-w-2xl">
+          <h1 className="text-4xl md:text-6xl font-extrabold mb-4">
+            Discover Your Next <span className="text-brand-orange">Amala</span> Spot
+          </h1>
+          <p className="text-lg text-gray-400 mb-8">
+            Search for verified spots or find what's trending right now.
+          </p>
+          
+          <form onSubmit={handleSearchSubmit} className="relative w-full mb-4">
+            <input 
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by area, e.g., 'Ikeja' or 'Surulere'"
+              className="w-full bg-brand-dark-gray border border-white/20 rounded-full py-4 pl-6 pr-16 text-white placeholder-gray-500 focus:ring-2 focus:ring-brand-orange focus:outline-none text-lg"
+            />
+            <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 bg-brand-orange p-3 rounded-full hover:bg-orange-600 transition-colors">
+              <TrendingUpIcon className="w-6 h-6 text-white" />
+            </button>
+          </form>
+          
+          {error && <p className="text-red-400 mt-2">{error}</p>}
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
+            <button
+                onClick={handleFindNearby}
+                disabled={isLoading}
+                className="flex items-center justify-center gap-2 bg-white/10 text-white font-semibold px-6 py-3 rounded-xl hover:bg-white/20 transition-colors shadow-lg text-lg w-full sm:w-auto disabled:opacity-50"
+            >
+              <MapPinIcon className="w-6 h-6" />
+              Find spots near me
+            </button>
+            <a
+                href="https://amala-spot-map.vercel.app/register"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 bg-brand-orange text-white font-semibold px-6 py-3 rounded-xl hover:bg-orange-600 transition-colors shadow-lg text-lg w-full sm:w-auto"
+            >
+              <PencilSquareIcon className="w-6 h-6" />
+              Submit a new spot
+            </a>
+          </div>
         </div>
       </main>
 
-      <footer className="py-8">
+      <footer className="py-6 text-center text-gray-500 text-sm">
+        <p>© 2025 AmalaSpots. Your guide to the best bowls.</p>
       </footer>
+
+      <SignUpPromptModal 
+        isOpen={!user.isVerified && isSignUpModalOpen}
+        onClose={() => setIsSignUpModalOpen(false)}
+        onConfirm={() => {
+            setIsSignUpModalOpen(false);
+            onStartSignUp();
+        }}
+      />
     </div>
   );
 };

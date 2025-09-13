@@ -2,6 +2,7 @@
   "name": "AmalaSpots",
   "description": "A web application to find, submit, and verify the best Amala spots around the world, built with a modern and clean user interface.",
   "requestFramePermissions": [
-    "microphone"
+    "microphone",
+    "geolocation"
   ]
 }

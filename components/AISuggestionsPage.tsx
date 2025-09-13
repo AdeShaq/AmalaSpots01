@@ -15,7 +15,6 @@ interface AISuggestionsPageProps {
   isGooglePlacesLoading: boolean;
   googlePlacesError: string | null;
   sources: GroundingChunk[] | null;
-  onViewRegisteredSpots: () => void;
   onBack: () => void;
   searchTerm: string;
 }
@@ -23,7 +22,7 @@ interface AISuggestionsPageProps {
 const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({ 
     geminiSpots, isGeminiLoading, geminiError, 
     googlePlacesSpots, isGooglePlacesLoading, googlePlacesError,
-    sources, onViewRegisteredSpots, onBack, searchTerm 
+    sources, onBack, searchTerm 
 }) => {
   const isAnythingLoading = isGeminiLoading || isGooglePlacesLoading;
   const hasNoResults = !isAnythingLoading && geminiSpots.length === 0 && googlePlacesSpots.length === 0;
@@ -131,7 +130,7 @@ const AISuggestionsPage: React.FC<AISuggestionsPageProps> = ({
       <footer className="p-4 border-t border-white/10 flex-shrink-0 backdrop-blur-sm bg-brand-dark/50 sticky bottom-0">
         <div className="max-w-4xl mx-auto">
           <button 
-            onClick={onViewRegisteredSpots}
+            onClick={() => window.open('https://amala-spot-map.vercel.app/', '_blank')}
             className="w-full bg-brand-orange text-white font-semibold px-6 py-4 rounded-xl hover:bg-orange-600 transition-colors shadow-lg flex items-center justify-center gap-2 text-lg disabled:bg-gray-500 disabled:cursor-not-allowed"
             disabled={googlePlacesSpots.length === 0}
           >
