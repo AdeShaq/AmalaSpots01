@@ -94,7 +94,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
     setGeminiError(null);
 
     try {
-        const apiKey = "AIzaSyDMg1Bj80-qPpI-we_LWJTZKhNZJISJf9U";
+        const apiKey = "AIzaSyC7-w9gLhT35d8Iv2jmyr9jIMRID0lb7DA";
         if (!apiKey) {
             throw new Error("API key not found.");
         }

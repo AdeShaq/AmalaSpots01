@@ -48,35 +48,11 @@ const GeminiModal: React.FC<GeminiModalProps> = ({
       {geminiError && <div className="text-yellow-400 text-center p-4 bg-yellow-900/50 rounded-lg mb-4">{geminiError}</div>}
       {googlePlacesError && <div className="text-red-400 text-center p-4 bg-red-900/50 rounded-lg mb-4">{googlePlacesError}</div>}
 
-      {/* AI-Sourced Spots */}
-      {!isGeminiLoading && geminiSpots.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-            <SparklesIcon className="w-6 h-6 text-purple-400" /> AI-Sourced Spots
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {geminiSpots.map((spot) => (
-              <div
-                key={spot.place_id}
-                className="bg-brand-dark-gray border border-white/10 rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-brand-orange transition-all"
-                onClick={() => onSpotClick(spot)}
-              >
-                <div className="p-4 flex-grow flex flex-col">
-                  <span className="bg-purple-500/20 text-purple-300 text-xs font-semibold px-2 py-1 rounded-full self-start mb-2">From the Web</span>
-                  <h3 className="font-bold text-lg text-white mb-2 flex-grow">{spot.name}</h3>
-                  <p className="text-sm text-gray-300 leading-relaxed line-clamp-3">{spot.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Google Places Spots */}
       {!isGooglePlacesLoading && googlePlacesSpots.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-            <MapPinIcon className="w-6 h-6 text-green-400" /> Spots on Google Maps
+          <h2 className="text-2xl font-bold flex items-center gap-2 mb-4 text-brand-orange">
+            <MapPinIcon className="w-6 h-6" /> Verified Spots on Google Maps
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {googlePlacesSpots.map((spot) => (
@@ -88,7 +64,7 @@ const GeminiModal: React.FC<GeminiModalProps> = ({
                 <img
                   src={spot.photos?.[0]?.getUrl() || `https://picsum.photos/seed/${spot.place_id}/200/200`}
                   alt={spot.name}
-                  className="w-16 h-16 rounded-md object-cover flex-shrink-0 bg-brand-dark"
+                  className="w-20 h-20 rounded-md object-cover flex-shrink-0 bg-brand-dark"
                   onError={(e) => {
                     e.currentTarget.src = `https://picsum.photos/seed/${spot.place_id}/200/200`;
                   }}
@@ -96,18 +72,45 @@ const GeminiModal: React.FC<GeminiModalProps> = ({
                 <div className="overflow-hidden">
                   <h3 className="font-semibold text-white truncate">{spot.name}</h3>
                   <p className="text-sm text-gray-400 truncate">{spot.vicinity}</p>
-                  <div className="flex items-center gap-2 text-sm text-gray-300 mt-1">
-                    <StarIcon className="w-4 h-4 text-yellow-400" />
-                    <span>
-                      {spot.rating} ({spot.user_ratings_total} reviews)
-                    </span>
-                  </div>
+                  {spot.rating && (
+                    <div className="flex items-center gap-2 text-sm text-gray-300 mt-1">
+                      <StarIcon className="w-4 h-4 text-yellow-400" />
+                      <span>
+                        {spot.rating} ({spot.user_ratings_total} reviews)
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
       )}
+
+      {/* AI-Sourced Spots */}
+      {!isGeminiLoading && geminiSpots.length > 0 && (
+        <div className="mb-8 pt-8 border-t border-white/10">
+          <h2 className="text-2xl font-bold flex items-center gap-2 mb-4 text-gray-300">
+            <SparklesIcon className="w-6 h-6" /> Mentions From Around the Web
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {geminiSpots.map((spot) => (
+              <div
+                key={spot.place_id}
+                className="bg-brand-dark-gray border border-white/10 rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-brand-orange transition-all"
+                onClick={() => onSpotClick(spot)}
+              >
+                <div className="p-4 flex-grow flex flex-col">
+                  <span className="text-gray-400 text-xs font-semibold self-start mb-2">AI-Sourced</span>
+                  <h3 className="font-bold text-lg text-white mb-2 flex-grow">{spot.name}</h3>
+                  <p className="text-sm text-gray-300 leading-relaxed line-clamp-3">{spot.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
 
       {hasNoResults && (
         <div className="text-center text-gray-400 py-16">
