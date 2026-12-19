@@ -1,10 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { GoogleGenAI, Chat } from "@google/genai";
 import { AmalaSpot, User } from '../types';
 import { CloseIcon } from './icons/CloseIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { MicrophoneIcon } from './icons/MicrophoneIcon';
 import { ArrowUpIcon } from './icons/ArrowUpIcon';
+
+type AgentTurn = { sender: 'ai' | 'user'; text: string };
+
+async function sendToAgent(history: AgentTurn[], message: string): Promise<string> {
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ history, message }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'The AI agent is unavailable right now.');
+  return data.text as string;
+}
 
 interface AgenticIntakeModalProps {
   isOpen: boolean;
@@ -19,7 +31,7 @@ interface Message {
 }
 
 const AgenticIntakeModal: React.FC<AgenticIntakeModalProps> = ({ isOpen, onClose, onSubmit, user }) => {
-  const [chat, setChat] = useState<Chat | null>(null);
+  const [chat, setChat] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [userInput, setUserInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -47,22 +59,11 @@ const AgenticIntakeModal: React.FC<AgenticIntakeModalProps> = ({ isOpen, onClose
         setSpotData({});
         
         const initializeChat = async () => {
-            if (!process.env.API_KEY) {
-                setMessages([{ sender: 'ai', text: "Configuration Error: The Gemini API key is missing. To use the AI agent, please add your Gemini API key as an environment variable named 'API_KEY' in your hosting provider's settings (e.g., Vercel) and then reopen this agent." }]);
-                return;
-            }
-            const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-            const chatSession = ai.chats.create({
-                model: 'gemini-2.5-flash',
-                config: {
-                    systemInstruction: `You are a friendly and helpful agent for an app called AmalaSpots. Your goal is to help users add new Amala spots. Be conversational and guide them through the process. When they are done, say a specific phrase: "SUBMISSION_COMPLETE".`,
-                },
-            });
-            setChat(chatSession);
+            setChat(true);
             setIsLoading(true);
             try {
-                const response = await chatSession.sendMessage({ message: `My name is ${user.name}. Start a new conversation with me.` });
-                setMessages([{ sender: 'ai', text: response.text }]);
+                const text = await sendToAgent([], `My name is ${user.name}. Start a new conversation with me.`);
+                setMessages([{ sender: 'ai', text }]);
             } catch (e) {
                 console.error(e);
                 setMessages([{ sender: 'ai', text: "Sorry, I'm having trouble connecting. Please try again later." }]);
@@ -101,9 +102,9 @@ const AgenticIntakeModal: React.FC<AgenticIntakeModalProps> = ({ isOpen, onClose
     setIsLoading(true);
 
     try {
-        const response = await chat.sendMessage({ message: messageText });
+        const replyText = await sendToAgent(messages, messageText);
         
-        if (response.text.includes("SUBMISSION_COMPLETE")) {
+        if (replyText.includes("SUBMISSION_COMPLETE")) {
             // Here you would parse the chat history to extract the spot data.
             // For this example, we'll use a mock submission.
              onSubmit({ 
@@ -114,7 +115,7 @@ const AgenticIntakeModal: React.FC<AgenticIntakeModalProps> = ({ isOpen, onClose
              });
             onClose();
         } else {
-             setMessages([...newMessages, { sender: 'ai', text: response.text }]);
+             setMessages([...newMessages, { sender: 'ai', text: replyText }]);
         }
     } catch (e) {
         console.error(e);

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import { AmalaLogoIcon } from './icons/AmalaLogoIcon';
 import { AmalaSpot, User, GroundingChunk } from '../types';
 import AISuggestionsPage from './AISuggestionsPage';
@@ -102,30 +101,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, user, onStartSignUp }) 
     setGeminiError(null);
 
     try {
-        if (!process.env.API_KEY) {
-            throw new Error("Configuration Error: The Gemini API key is missing. To enable AI-powered search, please add your Gemini API key as an environment variable named 'API_KEY' in your hosting provider's settings (e.g., Vercel) and redeploy the application.");
-        }
-        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        const prompt = `Based on a real-time web search, find popular and trending Amala spots related to the query: "${query}". Focus on recent mentions from social media (like Instagram, X, and TikTok), food blogs, and news articles.
-        Return your findings as a JSON array of objects. Each object should represent an Amala spot and have the following properties:
-        - "place_id": a unique string identifier for the spot (can be generated, e.g., based on the name).
-        - "name": The name of the spot.
-        - "vicinity": The full and accurate street address for the spot. This is a mandatory field and must not be "address not available" or a vague location.
-        - "formatted_phone_number": The publicly listed phone number for the spot, if available. If not found, this should be an empty string or null.
-        - "description": A brief, engaging description (2-3 sentences) of why it's popular or trending.
-        
-        ONLY return the JSON array. Do not include any other text, greetings, or explanations. The output must be valid JSON.`;
-        
-        const response: GenerateContentResponse = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
-            contents: prompt,
-            config: {
-                tools: [{googleSearch: {}}],
-            },
+        const res = await fetch('/api/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query }),
         });
+        const response = await res.json();
+        if (!res.ok) throw new Error(response.error || 'The AI search is unavailable right now.');
 
-        if (response.candidates?.[0]?.groundingMetadata?.groundingChunks) {
-            setGeminiSources(response.candidates[0].groundingMetadata.groundingChunks as GroundingChunk[]);
+        if (response.groundingChunks) {
+            setGeminiSources(response.groundingChunks as GroundingChunk[]);
         }
         
         try {
