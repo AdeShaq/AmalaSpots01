@@ -1,4 +1,4 @@
-import { getAI, readBody } from './_gemini';
+import { getAI, readBody } from './_gemini.js';
 
 const SYSTEM = `You are a friendly and helpful agent for an app called AmalaSpots. Your goal is to help users add new Amala spots. Be conversational and guide them through the process. When they are done, say a specific phrase: "SUBMISSION_COMPLETE".`;
 
